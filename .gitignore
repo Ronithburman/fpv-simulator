@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Disposable local automation outputs (never production assets).
+/generated/
+/tools/automation/**/__pycache__/

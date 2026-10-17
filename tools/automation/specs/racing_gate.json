@@ -1,0 +1,8 @@
+{
+  "asset_name": "racing_gate",
+  "opening_width_m": 3.0,
+  "opening_height_m": 2.5,
+  "beam_m": 0.12,
+  "foot_depth_m": 0.6,
+  "preview": true
+}
