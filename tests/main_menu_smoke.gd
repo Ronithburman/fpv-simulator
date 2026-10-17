@@ -52,15 +52,47 @@ func run_tests() -> void:
 	check(view.home.visible, "Escape returns home")
 	var no_devices: Array[int] = []
 	check(menu.get_node("ControllerStatus").describe_devices(no_devices).begins_with("NO CONTROLLER"), "No-device status is accurate")
-	for size in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1600, 1000), Vector2i(2560, 1080)]:
 		root.size = size
 		await process_frame
 		await process_frame
+		# Test against the actual viewport, not just children against their parent.
+		var viewport_rect := root.get_visible_rect()
+		check(view.get_global_rect().is_equal_approx(viewport_rect), "UI root fills the logical viewport at %s" % size)
+		var screen_rect: Rect2 = view.get_viewport_transform() * view.get_global_rect()
+		check(screen_rect.is_equal_approx(Rect2(Vector2.ZERO, Vector2(size))), "UI covers every physical viewport edge at %s" % size)
+		var content: Control = view.get_node("ContentMargin")
+		check(is_equal_approx(content.position.x, 80.0), "Navigation retains the left safe margin")
+		check(is_equal_approx(content.position.y, 64.0), "Navigation retains the top safe margin")
 		for button in buttons:
 			check(view.get_global_rect().encloses(button.get_global_rect()), "Button fits viewport at %s" % size)
+		var footer: Control = view.get_node("%FooterStrip")
+		check(is_equal_approx(footer.size.y, 104.0), "Footer stays 104 reference pixels high")
+		check(is_equal_approx(footer.size.x, view.size.x), "Footer spans full viewport width")
+		check(is_equal_approx(footer.get_global_rect().end.y, view.get_global_rect().end.y), "Footer meets viewport bottom")
+		check(not view.get_node("%BuildVersion").text.is_empty(), "Build version has an honest fallback")
 		if "--capture" in OS.get_cmdline_user_args():
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://.godot/menu-%dx%d.png" % [size.x, size.y])
+			var capture := root.get_texture().get_image()
+			check(capture.get_size() == size, "Capture uses actual viewport dimensions")
+			# Top corners contain the WorldEnvironment, bottom corners the full-width footer.
+			var environment = menu.get_node("MenuBackground/Environment").environment
+			var background_color: Color = environment.background_color
+			var footer_color: Color = footer.get_theme_stylebox("panel").bg_color
+			for x in [0, size.x - 1]:
+				check(colors_close(capture.get_pixel(x, 0), background_color), "Background reaches top corner at %s" % size)
+				check(colors_close(capture.get_pixel(x, size.y - 1), footer_color), "Footer reaches bottom corner at %s" % size)
+			capture.save_png("res://.godot/menu-%dx%d.png" % [size.x, size.y])
+		buttons[6].grab_focus()
+		await process_frame
+		await process_frame
+		check(buttons[6].get_node("FocusIndicator").visible, "Footer shortcut has a visible focus indicator")
+		check(not buttons[0].get_node("FocusIndicator").visible, "Inactive action clears focus indicator")
+		check(footer.get_global_rect().encloses(buttons[6].get_global_rect()), "Focused controller shortcut fits footer")
+		if "--capture" in OS.get_cmdline_user_args():
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://.godot/menu-footer-focus-%dx%d.png" % [size.x, size.y])
+		buttons[0].grab_focus()
 	if failures.is_empty():
 		print("PASS: main menu smoke tests")
 	else:
@@ -70,3 +102,6 @@ func run_tests() -> void:
 		buttons[5].pressed.emit()
 	else:
 		quit(1)
+
+func colors_close(actual: Color, expected: Color) -> bool:
+	return absf(actual.r - expected.r) < 0.03 and absf(actual.g - expected.g) < 0.03 and absf(actual.b - expected.b) < 0.03 and actual.a > 0.99

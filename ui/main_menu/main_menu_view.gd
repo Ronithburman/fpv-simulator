@@ -11,6 +11,20 @@ func _ready() -> void:
 	for button in menu_buttons():
 		button.pressed.connect(func(): action_requested.emit(StringName(button.get_meta("action"))))
 	back_button.pressed.connect(func(): back_requested.emit())
+	var focus_buttons := menu_buttons()
+	focus_buttons.append(back_button)
+	for button in focus_buttons:
+		button.focus_entered.connect(_update_focus_presentation.bind(button))
+		button.focus_exited.connect(_update_focus_presentation.bind(button))
+	var build_version := str(ProjectSettings.get_setting("application/config/version", ""))
+	%BuildVersion.text = build_version if not build_version.is_empty() else "Development"
+
+func _update_focus_presentation(button: Button) -> void:
+	button.get_node("FocusIndicator").visible = button.has_focus()
+	if button.has_focus():
+		button.add_theme_font_override("font", theme.get_font("font", "BrandLabel"))
+	else:
+		button.remove_theme_font_override("font")
 
 func menu_buttons() -> Array[Button]:
 	var buttons: Array[Button] = []
@@ -34,3 +48,4 @@ func show_home() -> void:
 
 func set_controller_status(text: String) -> void:
 	%ControllerStatus.text = text
+	%ControllerStatus.tooltip_text = text

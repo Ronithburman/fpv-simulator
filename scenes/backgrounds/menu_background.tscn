@@ -8,12 +8,12 @@ ambient_light_color = Color(0.55, 0.62, 0.65, 1)
 ambient_light_energy = 0.7
 
 [sub_resource type="StandardMaterial3D" id="TrackMaterial"]
-albedo_color = Color(0.145, 0.176, 0.192, 1)
+albedo_color = Color(0.09, 0.115, 0.13, 1)
 roughness = 1.0
 
-[sub_resource type="BoxMesh" id="TrackPlane"]
+[sub_resource type="PlaneMesh" id="TrackPlane"]
 material = SubResource("TrackMaterial")
-size = Vector3(20, 0.1, 20)
+size = Vector2(2000, 2000)
 
 [node name="MenuBackground" type="Node3D"]
 
@@ -25,7 +25,7 @@ mesh = SubResource("TrackPlane")
 
 [node name="MenuCamera" type="Camera3D" parent="."]
 position = Vector3(0, 5, 9)
-rotation_degrees = Vector3(-25, 0, -12)
+rotation_degrees = Vector3(-12, 0, 0)
 current = true
 
 [node name="Daylight" type="DirectionalLight3D" parent="."]

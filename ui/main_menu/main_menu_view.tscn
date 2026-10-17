@@ -19,21 +19,29 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 80.0
-offset_top = 56.0
+offset_top = 64.0
 offset_right = -80.0
-offset_bottom = -48.0
+offset_bottom = -136.0
 
 [node name="Layout" type="VBoxContainer" parent="ContentMargin"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 32
 
-[node name="Brand" type="Label" parent="ContentMargin/Layout"]
+[node name="BrandBlock" type="VBoxContainer" parent="ContentMargin/Layout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 60
+theme_override_constants/separation = 0
+
+[node name="Brand" type="Label" parent="ContentMargin/Layout/BrandBlock"]
+layout_mode = 2
+theme_type_variation = &"BrandLabel"
+theme_override_font_sizes/font_size = 64
 text = "THRUSTARC"
 
-[node name="Divider" type="HSeparator" parent="ContentMargin/Layout"]
+[node name="BrandSubtitle" type="Label" parent="ContentMargin/Layout/BrandBlock"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+text = "FPV FLIGHT SIMULATOR"
 
 [node name="Home" type="VBoxContainer" parent="ContentMargin/Layout"]
 unique_name_in_owner = true
@@ -45,67 +53,183 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
 theme_override_font_sizes/font_size = 22
-text = "01  /  MAIN MENU"
+text = "FLIGHT MODES"
 
 [node name="Actions" type="VBoxContainer" parent="ContentMargin/Layout/Home"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="FreeFlight" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 76)
-theme_override_font_sizes/font_size = 34
+custom_minimum_size = Vector2(600, 80)
+theme_type_variation = &"PrimaryNavigation"
+theme_override_font_sizes/font_size = 40
 text = "FREE FLIGHT"
 alignment = 0
 metadata/action = &"free_flight"
 
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/FreeFlight"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="Race" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 76)
-theme_override_font_sizes/font_size = 34
+custom_minimum_size = Vector2(600, 80)
+theme_type_variation = &"PrimaryNavigation"
+theme_override_font_sizes/font_size = 40
 text = "RACE"
 alignment = 0
 metadata/action = &"race"
 
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/Race"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="FlightSchool" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 76)
-theme_override_font_sizes/font_size = 34
+custom_minimum_size = Vector2(600, 80)
+theme_type_variation = &"PrimaryNavigation"
+theme_override_font_sizes/font_size = 40
 text = "FLIGHT SCHOOL"
 alignment = 0
 metadata/action = &"flight_school"
 
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/FlightSchool"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
+[node name="SecondarySpacing" type="Control" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 24)
+mouse_filter = 2
+
 [node name="DroneWorkshop" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 58)
+custom_minimum_size = Vector2(600, 56)
 theme_override_font_sizes/font_size = 26
 text = "Drone Workshop"
 alignment = 0
 metadata/action = &"drone_workshop"
 
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/DroneWorkshop"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="Settings" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 58)
+custom_minimum_size = Vector2(600, 56)
 theme_override_font_sizes/font_size = 26
 text = "Settings"
 alignment = 0
 metadata/action = &"settings"
 
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/Settings"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="ExitGame" type="Button" parent="ContentMargin/Layout/Home/Actions"]
 layout_mode = 2
-custom_minimum_size = Vector2(640, 58)
+custom_minimum_size = Vector2(600, 56)
 theme_override_font_sizes/font_size = 26
 text = "Exit Game"
 alignment = 0
 metadata/action = &"exit"
 
+
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Home/Actions/ExitGame"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="Destination" type="VBoxContainer" parent="ContentMargin/Layout"]
 unique_name_in_owner = true
 visible = false
@@ -137,14 +261,69 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "Back to Main Menu"
 
-[node name="ControllerDivider" type="HSeparator" parent="ContentMargin/Layout"]
-layout_mode = 2
 
-[node name="ControllerRow" type="HBoxContainer" parent="ContentMargin/Layout"]
+[node name="FocusIndicator" type="Label" parent="ContentMargin/Layout/Destination/BackButton"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
+[node name="InputHint" type="Label" parent="ContentMargin/Layout"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+theme_override_font_sizes/font_size = 20
+text = "ARROWS / TAB   Navigate     ENTER   Select     ESC   Back"
 
-[node name="ControllerStatus" type="Label" parent="ContentMargin/Layout/ControllerRow"]
+[node name="FooterStrip" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -104.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"FooterStrip"
+
+[node name="FooterMargin" type="MarginContainer" parent="FooterStrip"]
+layout_mode = 2
+theme_override_constants/margin_left = 80
+theme_override_constants/margin_right = 80
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="FooterColumns" type="HBoxContainer" parent="FooterStrip/FooterMargin"]
+layout_mode = 2
+theme_override_constants/separation = 48
+
+[node name="ControllerColumn" type="VBoxContainer" parent="FooterStrip/FooterMargin/FooterColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+
+[node name="ControllerHeading" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/ControllerColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+text = "CONTROLLER STATUS"
+
+[node name="ControllerRow" type="HBoxContainer" parent="FooterStrip/FooterMargin/FooterColumns/ControllerColumn"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ControllerStatus" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/ControllerColumn/ControllerRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -152,16 +331,60 @@ theme_override_font_sizes/font_size = 22
 text = "Checking controllers..."
 text_overrun_behavior = 3
 
-[node name="ConfigureController" type="Button" parent="ContentMargin/Layout/ControllerRow"]
+[node name="ConfigureController" type="Button" parent="FooterStrip/FooterMargin/FooterColumns/ControllerColumn/ControllerRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(350, 58)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "Configure Controller"
+theme_type_variation = &"FooterShortcut"
 metadata/action = &"configure_controller"
 
-[node name="InputHint" type="Label" parent="ContentMargin/Layout"]
+
+[node name="FocusIndicator" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/ControllerColumn/ControllerRow/ConfigureController"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -16.0
+offset_right = -8.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
+[node name="DroneColumn" type="VBoxContainer" parent="FooterStrip/FooterMargin/FooterColumns"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+size_flags_horizontal = 3
+
+[node name="DroneHeading" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/DroneColumn"]
+layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "ARROWS / TAB  Navigate     ENTER / SPACE  Select     ESC  Back"
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+text = "CURRENT DRONE"
+
+[node name="CurrentDrone" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/DroneColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Not selected"
+
+[node name="BuildColumn" type="VBoxContainer" parent="FooterStrip/FooterMargin/FooterColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.6
+
+[node name="BuildHeading" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/BuildColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+text = "BUILD VERSION"
+
+[node name="BuildVersion" type="Label" parent="FooterStrip/FooterMargin/FooterColumns/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Development"
