@@ -1,0 +1,167 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/main_menu_view.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/themes/thrustarc_theme.tres" id="2"]
+
+[node name="MainMenuView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="ContentMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = 56.0
+offset_right = -80.0
+offset_bottom = -48.0
+
+[node name="Layout" type="VBoxContainer" parent="ContentMargin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Brand" type="Label" parent="ContentMargin/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 60
+text = "THRUSTARC"
+
+[node name="Divider" type="HSeparator" parent="ContentMargin/Layout"]
+layout_mode = 2
+
+[node name="Home" type="VBoxContainer" parent="ContentMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SectionLabel" type="Label" parent="ContentMargin/Layout/Home"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+theme_override_font_sizes/font_size = 22
+text = "01  /  MAIN MENU"
+
+[node name="Actions" type="VBoxContainer" parent="ContentMargin/Layout/Home"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="FreeFlight" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 76)
+theme_override_font_sizes/font_size = 34
+text = "FREE FLIGHT"
+alignment = 0
+metadata/action = &"free_flight"
+
+
+[node name="Race" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 76)
+theme_override_font_sizes/font_size = 34
+text = "RACE"
+alignment = 0
+metadata/action = &"race"
+
+
+[node name="FlightSchool" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 76)
+theme_override_font_sizes/font_size = 34
+text = "FLIGHT SCHOOL"
+alignment = 0
+metadata/action = &"flight_school"
+
+
+[node name="DroneWorkshop" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 58)
+theme_override_font_sizes/font_size = 26
+text = "Drone Workshop"
+alignment = 0
+metadata/action = &"drone_workshop"
+
+
+[node name="Settings" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 58)
+theme_override_font_sizes/font_size = 26
+text = "Settings"
+alignment = 0
+metadata/action = &"settings"
+
+
+[node name="ExitGame" type="Button" parent="ContentMargin/Layout/Home/Actions"]
+layout_mode = 2
+custom_minimum_size = Vector2(640, 58)
+theme_override_font_sizes/font_size = 26
+text = "Exit Game"
+alignment = 0
+metadata/action = &"exit"
+
+[node name="Destination" type="VBoxContainer" parent="ContentMargin/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 32
+
+[node name="StateLabel" type="Label" parent="ContentMargin/Layout/Destination"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.906, 0.42, 1)
+text = "IN DEVELOPMENT"
+
+[node name="DestinationTitle" type="Label" parent="ContentMargin/Layout/Destination"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "DESTINATION"
+
+[node name="DestinationDescription" type="Label" parent="ContentMargin/Layout/Destination"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Feature not implemented yet."
+
+[node name="BackButton" type="Button" parent="ContentMargin/Layout/Destination"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 64)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Back to Main Menu"
+
+[node name="ControllerDivider" type="HSeparator" parent="ContentMargin/Layout"]
+layout_mode = 2
+
+[node name="ControllerRow" type="HBoxContainer" parent="ContentMargin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="ControllerStatus" type="Label" parent="ContentMargin/Layout/ControllerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Checking controllers..."
+text_overrun_behavior = 3
+
+[node name="ConfigureController" type="Button" parent="ContentMargin/Layout/ControllerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(350, 58)
+theme_override_font_sizes/font_size = 24
+text = "Configure Controller"
+metadata/action = &"configure_controller"
+
+[node name="InputHint" type="Label" parent="ContentMargin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.718, 0.757, 0.765, 1)
+theme_override_font_sizes/font_size = 20
+text = "ARROWS / TAB  Navigate     ENTER / SPACE  Select     ESC  Back"
