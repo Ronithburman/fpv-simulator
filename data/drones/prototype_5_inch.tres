@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DroneParameters" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/flight/drone_parameters.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mass_kg = 0.65
+motor_diagonal_m = 0.22
+propeller_diameter_m = 0.127
+inertia_kg_m2 = Vector3(0.002, 0.0035, 0.0016)
+max_motor_thrust_n = 8.0
+reaction_torque_per_thrust_m = 0.012
+spool_up_s = 0.04
+spool_down_s = 0.06
+air_density_kg_m3 = 1.225
+drag_area_m2 = Vector3(0.012, 0.025, 0.01)
+angular_drag_nm_s = Vector3(0.0002, 0.0002, 0.0002)
