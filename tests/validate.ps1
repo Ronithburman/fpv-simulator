@@ -28,4 +28,5 @@ Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--scrip
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/acro_control_tests.gd')
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/acro_integration_tests.gd')
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/flight_session_smoke.gd')
+Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/menu_flight_lifecycle.gd')
 Write-Output 'PASS: import validation, menu smoke tests, and flight math tests. Stage 2 and Stage 3 tests passed.'

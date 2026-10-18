@@ -26,7 +26,7 @@ func run_tests() -> void:
 		var button := buttons[index]
 		check(button.get_node(button.focus_next) == buttons[(index + 1) % buttons.size()], "Tab order must wrap")
 		check(button.get_node(button.focus_neighbor_bottom) == buttons[(index + 1) % buttons.size()], "Arrow order must wrap")
-		if button.get_meta("action") == &"exit":
+		if button.get_meta("action") in [&"exit", &"free_flight"]:
 			continue
 		button.pressed.emit()
 		await process_frame
@@ -43,7 +43,7 @@ func run_tests() -> void:
 	Input.parse_input_event(event)
 	await process_frame
 	check(root.gui_get_focus_owner() == buttons[1], "Actual down input advances focus")
-	buttons[0].pressed.emit()
+	buttons[1].pressed.emit()
 	event = InputEventAction.new()
 	event.action = &"ui_cancel"
 	event.pressed = true

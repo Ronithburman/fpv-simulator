@@ -5,6 +5,7 @@ var body: DroneRigidBody
 var control: DroneControlAdapter
 var cameras: FlightCameras
 var paused := false
+var leaving := false
 var focused := true
 var hud: Label
 var pause_panel: VBoxContainer
@@ -45,7 +46,7 @@ func _build_hud() -> void:
 	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pause_panel.position = Vector2(32,250)
 	layer.add_child(pause_panel)
-	for caption in ["Resume flight", "Restart disarmed", "Close test session"]:
+	for caption in ["Resume flight", "Restart disarmed", "Return to Main Menu", "Close test session"]:
 		var button := Button.new()
 		button.text = caption
 		button.custom_minimum_size = Vector2(240,48)
@@ -54,8 +55,10 @@ func _build_hud() -> void:
 			button.pressed.connect(func(): set_paused(false))
 		elif caption == "Restart disarmed":
 			button.pressed.connect(restart)
+		elif caption == "Return to Main Menu":
+			button.pressed.connect(return_to_menu)
 		else:
-			button.pressed.connect(func(): get_tree().quit())
+			button.pressed.connect(func(): _prepare_exit(); get_tree().quit())
 	pause_panel.hide()
 
 func clear_commands() -> void:
@@ -63,6 +66,30 @@ func clear_commands() -> void:
 	control.request_disarm()
 	control.sticks = Vector3.ZERO
 	control.throttle = 0
+
+func _prepare_exit() -> void:
+	leaving = true
+	clear_commands()
+	control.set_available(false)
+	body.freeze = true
+	body.rotor_speeds = Vector4.ZERO
+	keyboard.blocked.clear()
+	get_tree().paused = false
+
+func return_to_menu() -> void:
+	if leaving:
+		return
+	_prepare_exit()
+	_finish_return.call_deferred()
+
+func _finish_return() -> void:
+	var error := get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	if error != OK:
+		leaving = false
+		body.freeze = false
+		control.set_available(focused)
+		set_paused(true)
+		push_error("Unable to return to menu: %s" % error)
 
 func restart() -> void:
 	clear_commands()
@@ -86,7 +113,7 @@ func focus_changed(value: bool) -> void:
 		set_paused(true)
 
 func _notification(what: int) -> void:
-	if control == null:
+	if control == null or leaving:
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		focus_changed(false)
@@ -94,6 +121,8 @@ func _notification(what: int) -> void:
 		focus_changed(true)
 
 func _input(event: InputEvent) -> void:
+	if leaving:
+		return
 	if event is not InputEventKey:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
@@ -123,7 +152,7 @@ func _input(event: InputEvent) -> void:
 		KEY_BRACKETRIGHT: cameras.adjust_tilt(2.5)
 
 func _physics_process(dt: float) -> void:
-	if not paused and focused:
+	if not leaving and not paused and focused:
 		keyboard.advance(dt)
 		control.sticks = keyboard.sticks
 		control.throttle = keyboard.throttle

@@ -1,4 +1,4 @@
-# THRUSTARC flight model — Milestone 2, Stages 1–4
+# THRUSTARC flight model — Milestone 2, Stages 1–5
 
 Stage 1 baseline (historical; Stage 2 additions and results below): no flight scene, controller,
 arming gate, engine force integration, or measured flight realism exists yet.
@@ -441,3 +441,29 @@ isolation. Rendered execution of that test also saves 720p/1080p screenshots int
 generated/automation/. Manual flight feel, OS focus transitions, button/controller
 usability and target-hardware frame times require human review. Keyboard testing
 cannot validate analog FPV radio behavior.
+
+## Stage 5 — main menu integration
+
+Free Flight now replaces the menu with playable_flight_session.tscn through
+SceneTree.change_scene_to_file. A local transition guard rejects duplicate
+activation; the operation is deferred out of button/input callbacks. No autoload
+or persistent session manager is added. The menu and its input handlers are freed.
+Other destinations retain their existing placeholders, status and focus behavior.
+
+Escape pauses flight. Return to Main Menu first disables session input, clears
+held commands/throttle, disarms and resets PID history through the control adapter,
+clears residual rotor speeds, freezes the departing body and unpauses the tree.
+Scene replacement frees the drone, cameras, field and UI. Late focus events are
+ignored once leaving begins. A newly instantiated menu focuses Free Flight using
+its existing focus logic. Re-entry creates a fresh body/controller/keyboard state.
+Resume, Restart and Close Test Session remain available. Normal flight physics,
+physical constants and PID gains are unchanged.
+
+Run tools/dev.ps1 -Task Validate, which includes tests/menu_flight_lifecycle.gd.
+This test injects actual GUI mouse/keyboard input and explicitly flushes Godot's
+buffered input before immediate assertions. It covers three round trips, duplicate
+activation, pause/resume, restart, departure while armed, cleanup before teardown,
+freed scene instances, zero leftover rigid bodies, and fresh state on re-entry.
+The existing menu smoke test covers the remaining placeholder destinations,
+controller status, focus and viewport layout. Free Flight's old placeholder
+assertion was replaced by the real lifecycle test.

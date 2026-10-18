@@ -1,7 +1,6 @@
 extends Node
 ## Routes the menu only. Future gameplay scenes can replace these destinations.
 const DESTINATIONS := {
-	&"free_flight": ["FREE FLIGHT", "Free Flight is not implemented yet.\nFuture destination: choose a map and start a flying session."],
 	&"race": ["RACE", "Race is not implemented yet.\nFuture destination: time trials, gates and local personal bests."],
 	&"flight_school": ["FLIGHT SCHOOL", "Flight School is not implemented yet.\nFuture destination: guided lessons and flight practice."],
 	&"drone_workshop": ["DRONE WORKSHOP", "Drone Workshop is not implemented yet.\nFuture destination: drone presets, rates and camera setup."],
@@ -9,6 +8,7 @@ const DESTINATIONS := {
 	&"configure_controller": ["CONFIGURE CONTROLLER", "Controller configuration is not implemented yet.\nThis build detects connected devices only. Detection does not mean a device is calibrated or flight-ready."],
 }
 var last_action: StringName = &"free_flight"
+var transitioning := false
 @onready var view = $"../MenuLayer/MainMenuView"
 @onready var menu_input = $"../MenuInput"
 @onready var controller_status = $"../ControllerStatus"
@@ -22,6 +22,12 @@ func _ready() -> void:
 	menu_input.focus_buttons(view.menu_buttons())
 
 func navigate(action: StringName) -> void:
+	if transitioning:
+		return
+	if action == &"free_flight":
+		transitioning = true
+		_launch_flight.call_deferred()
+		return
 	if action == &"exit":
 		get_tree().quit()
 		return
@@ -32,6 +38,12 @@ func navigate(action: StringName) -> void:
 	view.show_destination(content[0], content[1])
 	var destination_buttons: Array[Button] = [view.back_button]
 	menu_input.focus_buttons(destination_buttons)
+
+func _launch_flight() -> void:
+	var error := get_tree().change_scene_to_file("res://scenes/flight/playable_flight_session.tscn")
+	if error != OK:
+		transitioning = false
+		push_error("Unable to open Free Flight: %s" % error)
 
 func return_home() -> void:
 	if not view.destination.visible:
