@@ -1,6 +1,6 @@
-# THRUSTARC flight model — Milestone 2, Stage 1
+# THRUSTARC flight model — Milestone 2, Stages 1–2
 
-Status: pure parameter and mathematics foundation. No flight scene, controller,
+Stage 1 baseline (historical; Stage 2 additions and results below): no flight scene, controller,
 arming gate, engine force integration, or measured flight realism exists yet.
 Modules are independent of Node, camera, HUD, menu, input devices and render time.
 DroneParameters is an editable Resource; the other modules are stateless RefCounted
@@ -165,10 +165,86 @@ stability, rate-controller tracking, collision response and reset behavior requi
 Stage 2 or later Jolt integration tests. No cross-platform bitwise physics
 determinism or flight realism is claimed.
 
-## Next stage
+## Stage 1 integration plan (completed in Stage 2 below)
 
 Configure 120 Hz and add an isolated Jolt RigidBody3D test rig with explicit mass,
 COM and inertia. Apply these rotor forces and drag once per physics tick, leaving
 native gravity/integration enabled. Verify gravity, pre-spooled hover, single-axis
 torque response, bounded state and atomic reset before adding Acro feedback or
 playable input. Preserve the main menu and renderer throughout.
+
+## Stage 2 — isolated Jolt integration
+
+Implemented in `scripts/flight/drone_rigid_body.gd`, with a reusable body scene
+and `scenes/flight/isolated_drone_rig.tscn` for F6 inspection. Startup is disarmed;
+the drone falls onto a small test slab. There are no flight inputs or controller.
+The main menu remains the project startup scene.
+
+`project.godot` explicitly sets 120 physics ticks/s. Jolt and GL Compatibility are
+unchanged. Jolt uses the existing project default gravity, **9.8 m/s^2**, so test
+hover demand is mass * actual gravity / 4 = 1.5925 N per motor. The Stage 1 table's
+9.81 example remains an illustrative calculation, not a changed engine setting.
+Mass, principal inertia and motor geometry come from a private startup snapshot
+of DroneParameters. Collision hull size and graybox dimensions are independent;
+changing collision geometry does not silently recompute inertia. Edit dimensions
+in SI units, never scale the rigid body. Current inertia remains provisional.
+
+In `_integrate_forces`, for rotation R, each rotor applies world force
+R*(0,T,0) at world-axis offset R*r (NOT the absolute world position). The engine
+computes the lever-arm torque. Only reaction torque is added separately, avoiding
+double-counting r cross F. Body drag uses R-transpose * world velocity and returns
+through R. Native gravity and integration remain enabled; engine damping is
+replaced with zero. No force is multiplied by dt. There is no leveling or feedback.
+See Godot's RigidBody3D apply_force / _integrate_forces API documentation:
+https://docs.godotengine.org/en/stable/classes/class_rigidbody3d.html
+
+Motor demand is clamped thrust in N, distinct from normalized rotor speed. The
+existing MotorModel advances that speed using state.step. Disarm clears demands
+and **immediately gates thrust and reaction torque to zero**, while residual rotor
+speed decays. This deliberately overrides Stage 1's proposed residual-thrust
+spool-down policy to meet Stage 2's strict disarmed force gate. Aerodynamic drag,
+gravity and contacts remain active. No parameters were changed to pass tests.
+
+Only `request_test_reset` replaces pose/velocity and motor state. Reset always
+disarms, clears demand and permits explicit pre-spooling as a test initial
+condition. The sampled signal observes the start of a step after any reset and
+before force application; synchronous test commands apply to that same step.
+Configuration is fixed at startup; live Resource edits are not supported.
+
+### Validation and observations
+
+Run `.\tools\dev.ps1 -Task Validate` for import, menu regressions, Stage 1 math and
+Stage 2 tests. The existing pipeline retains stdout/stderr and JSON measurements
+in generated/automation/<run>/project-validation.stdout.log.
+
+Tests use actual solver callbacks at 120 Hz: gravity with drag, pre-spooled hover
+(10 s, tolerance 5 mm), symmetric thrust, +/- all torque axes from a rotated pose,
+90-degree tilted thrust, analytic spool up/down, bounds/disarm, atomic reset,
+body-space drag, and tilted drop/contact settling (5 s). They also check the
+engine's inverse inertia, finite state and reset after contact. Torque response
+must agree with torque/inertia within 12% over 0.1 s (including angular drag).
+Positive pilot roll-right uses -Z, pitch-down -X and yaw-right -Y. Both signs
+were measured through Jolt, including rotated lever arms and reaction torque.
+
+Initial failure: reset skipped force application for one tick, imparting a
+9.8/120 = 0.08167 m/s downward velocity before hover. This produced 0.809 m drift
+in 10 s. Moving observations/commands to the start-of-step boundary removed the
+unpowered tick; parameters and tolerances were unchanged. Drag assertions then
+observed their intended complete integration interval. A local/world graybox arm
+orientation mismatch was also corrected and covered with geometry assertions.
+
+Measured after correction: hover altitude drift 0.0 m at engine float precision,
+final vertical velocity 7.34e-6 m/s over 10 s. This is equilibrium under ideal
+symmetric conditions, not stability or flight realism. At +/-0.01 N.m for 0.1 s,
+body rates were +/-0.49771 X, +/-0.28497 Y, +/-0.62143 Z rad/s. Tilted collision
+settled at COM height 0.02030 m (hull half-height 0.0225 m; solver contact tolerance)
+with negligible residual velocity. No floor tunneling/nonfinite state observed.
+
+Limitations: simplified box collider, no prop collisions, unmeasured physical
+parameters, no rotor gyro/inflow/battery/ground effect, no cross-platform bitwise
+determinism, no controlled flight. GUI appearance still needs manual review.
+
+Stage 3 proposal (requires approval): a pure rate controller consuming body angular
+velocity and rate targets, torque allocation through QuadMotorMixer with saturation
+feedback/anti-windup, separate demand provider and arming supervisor. Test rate
+steps and saturation before adding any keyboard/radio adapters or menu routing.

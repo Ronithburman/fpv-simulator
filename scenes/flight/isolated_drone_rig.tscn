@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+[ext_resource type="PackedScene" path="res://scenes/flight/drone_test_body.tscn" id="1"]
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(4, 0.1, 4)
+[sub_resource type="BoxMesh" id="GroundMesh"]
+size = Vector3(4, 0.1, 4)
+[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
+albedo_color = Color(0.15, 0.17, 0.18, 1)
+
+[node name="IsolatedDroneRig" type="Node3D"]
+[node name="Drone" parent="." instance=ExtResource("1")]
+position = Vector3(0, 0.3, 0)
+[node name="Ground" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.05, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("GroundShape")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+material_override = SubResource("GroundMaterial")
+[node name="InspectionCamera" type="Camera3D" parent="."]
+position = Vector3(0, 0.65, 1)
+rotation_degrees = Vector3(-30, 0, 0)
+current = true
+near = 0.01
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -30, 0)

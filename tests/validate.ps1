@@ -24,4 +24,5 @@ function Invoke-GodotCheck([string[]]$GodotArguments) {
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--editor', '--import')
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/main_menu_smoke.gd')
 Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/flight_math_tests.gd')
-Write-Output 'PASS: import validation, menu smoke tests, and flight math tests.'
+Invoke-GodotCheck @('--headless', '--path', ('"' + $projectRoot + '"'), '--script', 'res://tests/flight_integration_tests.gd')
+Write-Output 'PASS: import validation, menu smoke tests, and flight math tests. Stage 2 integration tests passed.'

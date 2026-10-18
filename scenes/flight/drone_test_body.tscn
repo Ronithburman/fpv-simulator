@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/flight/drone_rigid_body.gd" id="1"]
+[ext_resource type="Resource" path="res://data/drones/prototype_5_inch.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/flight/drone_graybox.gd" id="3"]
+[sub_resource type="BoxShape3D" id="Hull"]
+size = Vector3(0.18, 0.045, 0.18)
+
+[node name="DroneTestBody" type="RigidBody3D"]
+script = ExtResource("1")
+parameters = ExtResource("2")
+[node name="CollisionHull" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull")
+[node name="GrayboxVisuals" type="Node3D" parent="."]
+script = ExtResource("3")
