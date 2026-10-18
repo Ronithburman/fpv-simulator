@@ -1,26 +1,24 @@
 # Development handoff
 
-- Milestone: M2 Stage 5 menu/Free Flight integration complete; awaiting review.
-- Starting state: clean feature/main-menu, Stages 1–4 committed by user.
-- Changes: menu navigation routes Free Flight to existing playable session;
-  session adds guarded Return to Main Menu and safe teardown; menu smoke test
-  updates obsolete placeholder expectation; lifecycle tests and validation added.
-- Uncommitted files: scripts/navigation/main_menu_navigation.gd,
-  scripts/flight/session/playable_flight_session.gd, tests/main_menu_smoke.gd,
-  tests/validate.ps1, tests/menu_flight_lifecycle.gd (+UID), FLIGHT_MODEL and handoff.
-- No physics/controller/gain, renderer, Jolt, menu layout or other destination changes.
-- Reproduce: .\tools\dev.ps1 -Task Validate.
-- Full suite PASS: generated/automation/20261018-180137-56040945/SUMMARY.md;
-  import, menu, Stage 1 (2186), Stage 2 (1237), Stage 3 (5105+2912), Stage 4 (20),
-  Stage 5 lifecycle passed. Final strengthened lifecycle test: 56 checks PASS,
-  logs generated/automation/stage5-final-lifecycle.*.log. git diff --check PASS.
-- Resolved test issues: buffered input needed explicit flush before immediate
-  assertions; a flush indentation error was corrected. No outstanding failures.
-- Manual journey: F5, select Free Flight with mouse or Enter, arm at zero throttle,
-  fly, Escape, Resume, Escape, Return to Main Menu; verify Free Flight focus,
-  re-enter and confirm disarmed/zero throttle. Also exercise focus loss while armed.
-- Manual verification: desktop input/focus behavior and flight feel still require
-  review. Existing simple field/keyboard limitations remain.
-- Next: review Stage 5; recommend a focused playable-flight usability/performance
-  validation milestone before expanding features or radio input support.
-- No commit/push; stop here pending approval.
+- Milestone: Stage 6 performance/stability baseline complete, awaiting review.
+- Starting state: clean feature/main-menu. No gameplay, physics, PID, renderer,
+  menu or camera changes. No commit/push.
+- Created tests/performance_diagnostics.gd (+UID), tools/benchmark.ps1 and
+  docs/PERFORMANCE_VALIDATION.md. Extended tests/validate.ps1 with Stage 6 test.
+- Reproduce: .\tools\dev.ps1 -Task Validate; then sequentially run
+  .\tools\benchmark.ps1 -Resolution 720 -Seconds 20 and -Resolution 1080 -Seconds 20.
+- Full suite PASS: generated/automation/20261018-181947-1250b789/SUMMARY.md.
+  Includes import, menu, all Stage 1–5 tests and Stage 6 headless stability test.
+- Rendered runs PASS on reported Ryzen 5 4600H / GTX 1650: 20s each, about120
+  engine FPS, mean8.33ms; p99 9.40ms/9.48ms; working sets229MiB/252MiB.
+  Reports benchmark-20261018-181728-c46e0038 and benchmark-20261018-181853-6cecd2b5.
+- Each diagnostic run: five transitions each direction, fifteen restarts,
+  simulated focus/pause, armed/disarmed teardown; 87 flight nodes and1 rigidbody
+  stable; zero retained drone bodies on menu return; finite sustained state.
+- Test failure corrected: pending disarm must complete before test arm request
+  after simulated focus loss. Gameplay behavior was correct and unchanged.
+- Manual 15-minute check pending; see PERFORMANCE_VALIDATION.md. Engine frame
+  intervals are not GPU or actual presentation measurements. CPU/GPU utilization,
+  VRAM and real OS focus behavior are not established. No long-term leak claim.
+- Next: manual flight/camera/focus review and repeated baseline runs; investigate
+  observed outliers before selecting optimizations. Do not start new gameplay.
