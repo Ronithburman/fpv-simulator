@@ -1,28 +1,27 @@
 # Development handoff
 
-- Milestone: M2 Stage 3 Acro rate controller and arming supervisor implemented;
-  awaiting review. Stage 4 has not started.
-- Starting state: clean feature/main-menu; Stage 1/2 already committed by user.
-- Uncommitted scope: four scripts under scripts/flight/control/ (+UIDs), two
-  Stage 3 test scripts (+UIDs), isolated rig adapter wiring, body reset signal,
-  validation-suite extension, FLIGHT_MODEL and this handoff. No commit/push.
-- Preserved: main menu, Stage 1 parameters/math, Stage 2 force/motor integration,
-  GL Compatibility, Jolt and 120 Hz settings. No keyboard/radio/playable flight.
-- Reproduce: `.\tools\dev.ps1 -Task Validate` from project root.
-- Final logs: generated/automation/20261018-164725-f60c7300/SUMMARY.md and
-  project-validation.stdout.log (includes JSON measurements).
-- PASS: headless import, main-menu regressions, 2,186 Stage 1 checks,
-  1,237 Stage 2 checks, 5,105 Stage 3 pure checks, 2,912 Stage 3 Jolt checks.
-- Standalone rig headless check PASS, zero warnings; logs:
-  generated/automation/stage3-isolated-scene.*.log.
-- Measured +/-0.35 stick steps (2 s): roll/pitch 10-90% rise 0.142 s,
-  yaw 0.175 s; overshoot 4.14/4.12/3.51%; 5% settling 0.20/0.20/0.25 s.
-  Final errors about -0.0123/-0.0126/-0.0134 rad/s, not asymptotic claims.
-- Known failures: none outstanding. Fixed test-script type inference issues and
-  an anti-windup roundoff edge case; earlier sandbox Windows access failure was
-  resolved through authorized validation. Default gains/physics were not retuned.
-- Manual review pending: isolated rig scene (F6), settings, code and docs. Rig
-  stays disarmed without explicit test commands. No manual flight-feel claim.
-- Next action: review Stage 3 before approving Stage 4 input/session lifecycle,
-  safe arming/reset/focus-loss policy, and simple camera/telemetry. Do not connect
-  gameplay to the main menu or implement calibration without explicit scope.
+- Milestone: M2 Stage 4 standalone playable session complete, awaiting review.
+- Starting branch: clean feature/main-menu, Stages 1–3 committed by user.
+- New scope: scenes/flight/playable_flight_session.tscn; four session scripts
+  under scripts/flight/session/ (+UIDs); flight_session_smoke.gd (+UID).
+- Modified: tests/validate.ps1, FLIGHT_MODEL and this handoff. Stage 1–3 code,
+  menu, renderer, Jolt and physical parameters unchanged. No commit/push.
+- Launch: open playable_flight_session.tscn and F6. W/S throttle; arrows pitch/
+  roll; A/D yaw; Space arm/disarm at zero throttle; R reset; C camera; brackets
+  tilt; Escape pause/resume. Pause menu includes Close Test Session.
+- Validate: .\tools\dev.ps1 -Task Validate.
+- Full suite PASS: generated/automation/20261018-171336-54ca2207/SUMMARY.md.
+  Import, menu, Stage 1 (2186), Stage 2 (1237), Stage 3 (5105+2912), Stage 4
+  headless smoke (20) all passed. Final rendered smoke (22) passed on GTX 1650;
+  logs generated/automation/stage4-final-rendered.*.log.
+- Screenshots captured and inspected at 1280x720 and 1920x1080 under
+  generated/automation/stage4-<resolution>.png (debug camera). HUD readable,
+  field/grid visible. This is presentation inspection, not manual flight testing.
+- Failures resolved: explicit type needed for key event variable; HUD container
+  needed vertical expansion. No outstanding automated failures.
+- Limitations/manual: keyboard feel and actual OS focus-loss transitions, pause
+  button navigation, FPV tilt/FOV feel, sustained flight, collision behavior and
+  target hardware frame times need user review. Field ends at +/-100m, no boundary
+  recovery. No analog radio calibration or Free Flight menu connection.
+- Next: review Stage 4, then approve Stage 5 session routing from Free Flight,
+  return-to-menu lifecycle and navigation regressions. Do not start automatically.

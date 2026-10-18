@@ -1,4 +1,4 @@
-# THRUSTARC flight model — Milestone 2, Stages 1–3
+# THRUSTARC flight model — Milestone 2, Stages 1–4
 
 Stage 1 baseline (historical; Stage 2 additions and results below): no flight scene, controller,
 arming gate, engine force integration, or measured flight realism exists yet.
@@ -399,3 +399,45 @@ Next, after review: approve a small Stage 4 test-command/input adapter and fligh
 session lifecycle (explicit arming/disarming, reset, focus-loss safety), then a
 simple camera/telemetry view. Keep device calibration and menu routing separately
 scoped. Do not treat headless controller tests as manually verified flight feel.
+
+## Stage 4 — standalone playable engineering session
+
+Open scenes/flight/playable_flight_session.tscn and press F6. F5 still opens the
+main menu. This scene reuses the Stage 2 body and Stage 3 control adapter unchanged.
+KeyboardFlightInput, PlayableFlightSession, FlightCameras and test_field scripts
+under scripts/flight/session/ provide input, lifecycle, presentation and graybox
+field. There are no radio inputs or gameplay connections to Free Flight yet.
+
+Controls: W/S retained throttle at 0.3/s; arrows roll and pitch (Up nose-down);
+A/D yaw; Space arm/disarm; R restart; C camera; [/] tilt in 2.5 degree steps;
+Escape pause/resume. Pause provides Resume, Restart and Close Test Session buttons.
+Closing an F6 session stops that game process and leaves the editor available.
+Keyboard rotational commands use an exponential 0.12 s response, solely in the
+keyboard adapter. Future analog inputs should bypass this keyboard smoothing.
+
+Keyboard arming requires throttle zero (within 1e-6), stricter than the Stage 3
+supervisor threshold. Reset, pause and focus loss disarm and clear throttle/sticks.
+Previously held flight keys must release before they can command again. Focus
+return stays paused and disarmed. Pause freezes the physics tree; session/UI
+remain active. Explicit reset is the only pose replacement and clears the body,
+rotor/PID/arming state through the existing API. Normal flight remains force-driven.
+
+FPV is rigidly mounted near the nose with 20 degrees upward tilt, adjustable
+0–45 degrees. Godot KEEP_HEIGHT is used: FOV is vertical, default 75 degrees,
+configurable on FlightCameras. There is no horizon stabilization. The debug
+camera follows with a bounded exponential interpolation toward a world-axis offset;
+it is for observation, not a cinematic collision-aware chase camera.
+
+The 200x200 m flat field has 10 m grid lines, spawn patch and reference blocks at
+10/25/50 m forward distances (labels report forward-axis distance). Ground ends
+at 100 m from center; there is no flight-boundary or out-of-bounds recovery.
+No downloaded assets, textures, shadows or extra dependencies are required.
+HUD altitude is COM height above the y=0 ground, not terrain-following telemetry.
+Speed and angular rates come from the actual body; no battery/GPS data is invented.
+
+Run tools/dev.ps1 -Task Validate; tests/flight_session_smoke.gd checks mappings,
+throttle limits/timing, held-key safety, arming, reset, pause, focus loss and camera
+isolation. Rendered execution of that test also saves 720p/1080p screenshots into
+generated/automation/. Manual flight feel, OS focus transitions, button/controller
+usability and target-hardware frame times require human review. Keyboard testing
+cannot validate analog FPV radio behavior.
