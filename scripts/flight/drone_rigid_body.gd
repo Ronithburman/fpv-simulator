@@ -2,6 +2,7 @@ class_name DroneRigidBody
 extends RigidBody3D
 ## Configuration is snapshotted at startup. Forces use SI units, world axes.
 signal sampled
+signal test_reset_applied
 @export var parameters: DroneParameters
 var armed: bool = false
 var rotor_speeds := Vector4.ZERO
@@ -68,6 +69,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		rotor_speeds = _reset.speeds
 		set_armed(false)
 		_reset.clear()
+		test_reset_applied.emit()
 	elif not state.transform.is_finite() or not state.linear_velocity.is_finite() or not state.angular_velocity.is_finite():
 		set_armed(false)
 		push_error("Nonfinite drone state")

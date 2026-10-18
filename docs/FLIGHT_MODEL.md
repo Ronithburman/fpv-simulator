@@ -1,4 +1,4 @@
-# THRUSTARC flight model — Milestone 2, Stages 1–2
+# THRUSTARC flight model — Milestone 2, Stages 1–3
 
 Stage 1 baseline (historical; Stage 2 additions and results below): no flight scene, controller,
 arming gate, engine force integration, or measured flight realism exists yet.
@@ -248,3 +248,154 @@ Stage 3 proposal (requires approval): a pure rate controller consuming body angu
 velocity and rate targets, torque allocation through QuadMotorMixer with saturation
 feedback/anti-windup, separate demand provider and arming supervisor. Test rate
 steps and saturation before adding any keyboard/radio adapters or menu routing.
+
+## Stage 3 — Acro rate control and arming supervisor
+
+Implemented as four modules under scripts/flight/control/: AcroSettings Resource,
+AcroRateController (pure stateful math), ArmingSupervisor (pure control/safety
+pipeline), and DroneControlAdapter (Node connection to the isolated rig). The
+base Stage 2 body scene remains usable without a controller. The isolated rig
+contains an adapter, starts disarmed, and has no keyboard/radio input or autostart.
+
+### Fixed-step ordering and units
+
+At each start-of-step sample, after any explicit body reset:
+
+1. The adapter reads body rates omega = R-transpose * world angular velocity,
+   normalized test sticks (roll, pitch, yaw), throttle, availability, one-shot
+   arm/disarm requests and current normalized rotor speeds.
+2. The supervisor validates commands/configuration/feedback and the 1/120 s step.
+   Disarmed, unavailable or rejected inputs return four exact zero targets before
+   evaluating either controller or mixer. Counters make this bypass testable.
+3. The controller maps each stick s through max_rate*((1-expo)*s + expo*s^3),
+   then uses body (-pitch, -yaw, -roll) rad/s targets. It never reads attitude.
+4. P + stored I + measured-rate D produces raw body torque in N.m. Clamp against
+   configured limits and individual-axis physical maxima: 2*a*Tmax for X/Z,
+   2*kQ*Tmax for Y. Coupled requests are still subject to mixer allocation.
+5. QuadMotorMixer returns allocated thrust, achieved torque, saturation and torque
+   residual. Predict one MotorModel step from current rotor speeds with this
+   allocated demand and state.step, then derive the predicted motor torque via
+   the forward wrench. These are post-spool forces for the UPCOMING interval,
+   not algebraic mixer capability and not stale torque from an unrelated request.
+6. Update I for the next controller evaluation using matching same-step feedback.
+   Send targets to the original body's force gate. The body advances its actual
+   rotor state exactly once and applies forces/torques to Jolt as before.
+
+Prediction does not mutate rotor state. Tests compare predicted thrust against
+both independently advanced pure motors and physically applied thrust next sample.
+Telemetry exposes raw/requested torque, allocated torque, predicted motor torque,
+D and I separately. Rotor/wrench feedback is modeled, not a real motor measurement.
+Parameters and settings are copied at adapter startup, so live source Resource
+edits do not retune a running session.
+
+### Derivative-on-measurement
+
+    acceleration_raw = (omega_now - omega_previous) / dt
+    alpha = 1 - exp(-2*pi*cutoff_hz*dt)
+    acceleration_filtered += alpha*(acceleration_raw - acceleration_filtered)
+    D = -Kd * acceleration_filtered
+
+The first measurement after startup/reset seeds history with zero acceleration.
+No target or rate-error derivative is taken. The exact first-order low-pass
+coefficient stays between zero and one for positive finite dt. Default cutoff is
+20 Hz; configured values must be positive and below the 120 Hz Nyquist limit.
+Step/reversal targets with unchanged measured omega produce zero D kick. This
+reduces derivative kick; it does NOT guarantee zero closed-loop overshoot.
+
+### Anti-windup
+
+Let u_raw be unclamped PID torque, u_req the bounded torque request, u_alloc the
+mixer torque, u_motor the same-step post-spool prediction. Per body axis:
+
+    unavailable = (u_raw - u_req) + mixer_torque_residual
+    lag = u_alloc - u_motor
+    growth = Ki * rate_error
+
+Use the mixer residual only when its saturated flag is true. Torque residuals
+within 1e-6 N.m are treated as numerical zero, matching Stage 1's mixer tolerance.
+Collective-only saturation does not by itself prevent torque integration.
+If growth pushes farther into unavailable torque, suppress it. Otherwise, if
+growth pushes farther into lag, multiply it by L/(L+abs(lag)), default L=0.005 N.m.
+This positive continuous factor reduces large-lag growth without freezing normal
+attainable changes or blocking integral unwind on reversal. As lag decays,
+ordinary persistent rate error integrates at full Ki. There is no timer declaring
+all tracking error to be lag: allocation and motor response provide the distinction.
+
+Add bounded saturation back-calculation:
+
+    correction = clamp(-Kaw*unavailable, -correction_limit, correction_limit)
+    I_next = clamp(I + dt*(growth+correction), -I_limit, I_limit)
+
+Defaults Kaw=5/s, correction_limit=0.2 N.m/s, I_limit=0.04 N.m each axis.
+Ki=0 disables that axis's integral including back-calculation. Lag reduction and
+explicit I bounds limit modeled actuator transients; saturation back-calculation
+also unwinds stored I. This cannot identify unmodeled motor failure or all external
+disturbances. Long motor lag can slow bias rejection. No hardware-realism claim.
+
+### Arming and reset
+
+States are DISARMED and ARMED. An explicit one-shot arm request with throttle
+<=0.05, valid data and availability is required to enter ARMED. Higher throttle
+rejects the request without evaluating PID/mixer. No pending request is retained.
+Disarm, availability loss (test representation of focus/device loss), invalid
+input, or reset returns DISARMED, clears PID/history and demands. Reconnection
+alone cannot arm. Disarm takes priority over simultaneous arm. Availability is
+an explicit test input; this stage installs no OS input/focus handlers.
+
+The original Stage 2 physical gate remains the final boundary: residual spinning
+motors produce no motor thrust/torque while disarmed. They may spool down. An
+explicit test reset additionally clears rotor speeds and pose/velocity through
+Stage 2's existing reset API. A new test_reset_applied signal synchronizes the
+supervisor even when reset is requested directly on the body. No normal-flight
+position, orientation or velocity is assigned by Stage 3.
+
+### Provisional tuning and validation
+
+No Stage 1 physical parameter changed. Default control assumptions, body X/Y/Z:
+
+| Parameter | X (pitch) | Y (yaw) | Z (roll) | Units |
+|---|---:|---:|---:|---|
+| Kp | 0.025 | 0.035 | 0.020 | N.m.s/rad |
+| Ki | 0.012 | 0.016 | 0.010 | N.m/rad |
+| Kd | 0.0004 | 0.0006 | 0.00032 | N.m.s^2/rad |
+| Torque limit | 0.12 | 0.06 | 0.12 | N.m |
+
+Pilot maximum rates are roll=6, pitch=6, yaw=4 rad/s; expo=0.3 each. Gains are a
+first-pass controller for the provisional inertia/spool model, not measured FC
+settings. Stress tests deliberately override gains/limits to exercise real mixer
+saturation without changing normal tuning or physics.
+
+Run `.\tools\dev.ps1 -Task Validate`. It includes tests/acro_control_tests.gd and
+tests/acro_integration_tests.gd after all existing regressions. Pure tests cover
+setpoint kick, noise/filter coefficient, reset, every saturation sign/axis,
+lag/reversal, available-authority integration, real coupled allocation, command
+rejection, bypass counters, and exact modeled motor prediction. Jolt tests cover
+both signs on all pilot axes from a rotated pose, zero-rate stopping without
+leveling, physical force gates, reset synchronization and predicted/applied thrust.
+
+Automated two-second rate steps at throttle 0.2 and stick +/-0.35 produced:
+
+| Axis | Target magnitude rad/s | 10–90% rise s | Peak overshoot | 5% settling s | Error at 2 s rad/s |
+|---|---:|---:|---:|---:|---:|
+| Roll | 1.54717 | 0.1417 | 4.14% | 0.200 | -0.01233 |
+| Pitch | 1.54717 | 0.1417 | 4.12% | 0.200 | -0.01263 |
+| Yaw | 1.03145 | 0.1750 | 3.51% | 0.250 | -0.01338 |
+
+Both signs were essentially symmetric. Signed error here is target magnitude
+minus direction-projected rate. These are finite-window errors, not proven
+asymptotic steady-state errors. Settling is the last exit from the 5% band within
+the two-second observation; step timestamps include sampled command latency.
+Tests require 90% response within 0.8 s, final error <0.08 rad/s, overshoot <50%,
+and arrested total body rate <0.08 rad/s after 1.5 s. No manual flight verification
+has occurred, and there are no playable controls in this milestone.
+
+Failures investigated: initial sandbox Windows settings/certificate access;
+GDScript type inference on a Variant loop value and Array.back(); a regression
+showing tiny mixer residuals could suppress I during collective-only saturation.
+These were corrected at their source. Physical parameters and default gains were
+not tuned in response to failures.
+
+Next, after review: approve a small Stage 4 test-command/input adapter and flight
+session lifecycle (explicit arming/disarming, reset, focus-loss safety), then a
+simple camera/telemetry view. Keep device calibration and menu routing separately
+scoped. Do not treat headless controller tests as manually verified flight feel.
