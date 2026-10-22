@@ -1,40 +1,32 @@
 # Development handoff
 
-- Milestone: Stage 7C calibrated radio-to-Acro integration implemented; manual
-  Boxer flight verification is the next required checkpoint. No Stage 8.
-- Starting state: clean feature/main-menu. User confirms Stage 7A/7B real Boxer
-  detection, calibration, direction, profile loading and hotplug checks passed.
-- New: scripts/flight/session/radio_flight_input.gd, flight_input_selector.gd
-  (+UIDs); tests/radio_flight_tests.gd (+UID); docs/RADIO_FLIGHT.md.
-- Modified: playable_flight_session.gd, tests/validate.ps1, this handoff.
-  No commits/pushes. Menu, keyboard adapter, arming supervisor, physics/gains,
-  calibration schema, renderer/Jolt and project settings unchanged.
-- Keyboard default each session. Escape exposes device/profile pickers with an
-  explicit Apply action. Radio is sampled at body.sampled before existing Acro
-  adapter; saved normalization feeds roll/pitch/yaw and direct throttle.
-- Space arms manually at <=0.5% calibrated throttle. Invalid/disconnected input
-  disarms immediately through existing gates. No fallback or automatic reconnect
-  selection. Pause/focus/reset/exit clear commands and pending arm requests.
-- Fixed test-discovered arm/disarm ordering at selection and immediate resume:
-  clear radio availability, consume pending disarm, then accept manual arm only
-  with a fresh valid low-throttle sample. No supervisor or gain changes.
-- Rendered radio checks: 78 PASS, zero warnings, generated/automation/
-  stage7c-resume-fixed-rendered.*.log. Existing rendered keyboard smoke: 22 PASS,
-  stage7c-keyboard-rendered.*.log. Both 720p/1080p radio captures inspected;
-  expanded pause selector now uses a bounded anchored panel with scrolling.
-- Reproduce: .\tools\dev.ps1 -Task Validate; individual radio test:
-  Godot --headless --path C:\projects\fpv-simulator --script res://tests/radio_flight_tests.gd
-  Omit --headless for rendered tests. Outputs stay in generated/automation.
-- Final full validation PASS: headless import, all Stage 1-7B regressions and
-  72 Stage 7C checks, zero failures. Report:
-  generated/automation/20261022-221854-49907b90/SUMMARY.md. git diff --check PASS.
-- Manual: follow docs/RADIO_FLIGHT.md, F5 -> Free Flight -> Escape -> select
-  device/profile -> Apply -> Resume -> low throttle -> Space. Check direction,
-  flight, unplug while armed, explicit reconnect selection and menu reentry.
-- Limits: GUID/name not unique physical identities; no USB report timestamps or
-  reliable silent-driver-freeze detection in Godot Input. Runtime tick freshness
-  is checked, but this is not a hardware heartbeat. No radio switch arming.
-  Profile picker reads only; no automatic profile/device selection or persistence
-  of active source across sessions. Real Boxer flight is NOT yet verified here.
-- Next: complete manual hardware safety/flight verification and review diff
-  before committing or planning any further milestone.
+- Milestone: Stage 8 flight-quality baseline documented and verified. Stop for review;
+  no Stage 9, commits or pushes. Starting Git state clean feature/main-menu at
+  e5340db53b458998653231cb389a55cb38a9ddac.
+- User confirms real Boxer flight successful: good throttle, predictable axes,
+  comfortable FPV camera. New systematic pilot checklist remains unperformed.
+- Created docs/FLIGHT_BASELINE.md, FLIGHT_BASELINE_PERFORMANCE.md and
+  FLIGHT_PILOT_TEST.md. Updated this handoff only. No production, parameter,
+  controller, camera, physics, project configuration, test or automation edits.
+- Existing test coverage satisfies all requested flight regressions; no duplicate
+  tests added. tools/dev.ps1 -Task Validate PASS: headless import, menu, Stage 1-7C
+  including zero-rate arrest/no leveling, signs, anti-windup, radio safety/lifecycle,
+  keyboard/camera and finite sustained state. Zero failures/engine warnings.
+  Logs: generated/automation/20261022-225131-fae509ff/SUMMARY.md.
+- Benchmarks: six included sequential rendered20s runs (three per resolution),
+  existing warm-up/workload. Two preliminary720p runs overlapped validation and
+  were excluded/replaced. All runs completed; included report paths and conditions
+  are in FLIGHT_BASELINE_PERFORMANCE.md. No persistent processes created.
+- Three-run means 720p/1080p: engine120/120FPS, frame8.333/8.333ms,
+  p99 9.408/9.431ms, estimated1%low104.106/104.785FPS,
+  physics1.054/1.008ms, working set234.956/258.155MiB. Near Stage6 timing;
+  memory snapshots ~6MiB higher. Counts97nodes/1body remain constant per cycle.
+- Limits: engine timing is not presented/GPU FPS; utilization/VRAM unavailable.
+  Power/AC/editor/refresh conditions not recorded. No driver-heartbeat guarantee,
+  radio latency measurement, long-session leak conclusion or new realism claim.
+- Reproduce: .\tools\dev.ps1 -Task Validate; sequential
+  .\tools\benchmark.ps1 -Resolution 720 -Seconds 20 and -Resolution 1080 -Seconds 20,
+  three times each after validation finishes. git diff --check PASS.
+- Known new gameplay problems: none observed. No tuning justified. Next: review
+  documentation and complete FLIGHT_PILOT_TEST.md with Boxer, especially real
+  Alt-Tab/unplug and longer-session checks. Preserve baseline pending evidence.
