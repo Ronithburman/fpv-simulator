@@ -1,32 +1,40 @@
 # Development handoff
 
-- Milestone: Stage 7B calibration, normalization and versioned local profiles
-  implemented; waiting for manual hardware verification. No Stage 7C.
-- Starting state: clean feature/main-menu; user confirms Stage 7A real Boxer test.
-  Reference mapping yaw3/throttle2/roll0/pitch1 is documented, not hardcoded.
-- New: scripts/input/calibration/{radio_profile,radio_calibration,
-  radio_profile_store,radio_calibration_view}.gd (+UIDs),
-  scenes/diagnostics/radio_calibration.tscn, tests/radio_calibration_tests.gd (+UID),
-  docs/RADIO_CALIBRATION.md. Modified tests/validate.ps1 and this handoff.
-- Reuses Stage 7A scene script by inheritance; original detection/keyboard/flight,
-  arming, physics, gains, main menu, Jolt and renderer unchanged. No commit/push.
-- Launch calibration scene F6; choose device and profile name, then each channel:
-  Begin/move one axis/Confirm/sweep endpoints/Capture signed center/Finish.
-  Verify Reverse/deadzone and normalized preview; scroll for Save/Cancel/Reset/load.
-- Profiles: user://controller_profiles, schema1 JSON, unique immutable revisions
-  via flushed temp+rename. Explicit device and profile load; no identity auto-match.
-- Validation: tools/dev.ps1 -Task Validate PASS, headless import and Stage 1–7A
-  regressions plus45 simulated 7B checks. Logs:
-  generated/automation/20261022-212231-9cf4ab6b/SUMMARY.md.
-- Final presentation-only changes retested with rendered45-check run, zero
-  warnings; logs generated/automation/stage7b-final-ui.*.log. 720p/1080p captures
-  inspected at generated/automation/calibration-<resolution>.png. Diff check PASS.
-- Resolved: JSON integer fields reload as floats (canonicalized after validation),
-  and corrupted JSON convenience parser logged errors (quiet parser now used).
-- Manual pending: Boxer endpoint/center/direction workflow, persistence/reload,
-  unplug/reconnect and both-device ambiguity. Pocket when available. The new
-  calibration workflow is NOT hardware-verified despite prior Boxer detection.
-- Limitations: single center sample, observed travel only after Confirm, scrolling
-  UI, no profile pruning/overwrite, no stable physical identity guaranteed.
-- Next: follow RADIO_CALIBRATION.md hardware guide and review before approving
-  Stage 7C's explicit source selection and integration through existing arming gate.
+- Milestone: Stage 7C calibrated radio-to-Acro integration implemented; manual
+  Boxer flight verification is the next required checkpoint. No Stage 8.
+- Starting state: clean feature/main-menu. User confirms Stage 7A/7B real Boxer
+  detection, calibration, direction, profile loading and hotplug checks passed.
+- New: scripts/flight/session/radio_flight_input.gd, flight_input_selector.gd
+  (+UIDs); tests/radio_flight_tests.gd (+UID); docs/RADIO_FLIGHT.md.
+- Modified: playable_flight_session.gd, tests/validate.ps1, this handoff.
+  No commits/pushes. Menu, keyboard adapter, arming supervisor, physics/gains,
+  calibration schema, renderer/Jolt and project settings unchanged.
+- Keyboard default each session. Escape exposes device/profile pickers with an
+  explicit Apply action. Radio is sampled at body.sampled before existing Acro
+  adapter; saved normalization feeds roll/pitch/yaw and direct throttle.
+- Space arms manually at <=0.5% calibrated throttle. Invalid/disconnected input
+  disarms immediately through existing gates. No fallback or automatic reconnect
+  selection. Pause/focus/reset/exit clear commands and pending arm requests.
+- Fixed test-discovered arm/disarm ordering at selection and immediate resume:
+  clear radio availability, consume pending disarm, then accept manual arm only
+  with a fresh valid low-throttle sample. No supervisor or gain changes.
+- Rendered radio checks: 78 PASS, zero warnings, generated/automation/
+  stage7c-resume-fixed-rendered.*.log. Existing rendered keyboard smoke: 22 PASS,
+  stage7c-keyboard-rendered.*.log. Both 720p/1080p radio captures inspected;
+  expanded pause selector now uses a bounded anchored panel with scrolling.
+- Reproduce: .\tools\dev.ps1 -Task Validate; individual radio test:
+  Godot --headless --path C:\projects\fpv-simulator --script res://tests/radio_flight_tests.gd
+  Omit --headless for rendered tests. Outputs stay in generated/automation.
+- Final full validation PASS: headless import, all Stage 1-7B regressions and
+  72 Stage 7C checks, zero failures. Report:
+  generated/automation/20261022-221854-49907b90/SUMMARY.md. git diff --check PASS.
+- Manual: follow docs/RADIO_FLIGHT.md, F5 -> Free Flight -> Escape -> select
+  device/profile -> Apply -> Resume -> low throttle -> Space. Check direction,
+  flight, unplug while armed, explicit reconnect selection and menu reentry.
+- Limits: GUID/name not unique physical identities; no USB report timestamps or
+  reliable silent-driver-freeze detection in Godot Input. Runtime tick freshness
+  is checked, but this is not a hardware heartbeat. No radio switch arming.
+  Profile picker reads only; no automatic profile/device selection or persistence
+  of active source across sessions. Real Boxer flight is NOT yet verified here.
+- Next: complete manual hardware safety/flight verification and review diff
+  before committing or planning any further milestone.

@@ -1,6 +1,11 @@
 class_name PlayableFlightSession
 extends Node3D
 var keyboard := KeyboardFlightInput.new()
+var radio := RadioFlightInput.new()
+var input_source := "Keyboard"
+var radio_arm_pending := false
+var radio_sample_provider: Callable # Synchronous test seam; production polls Godot.
+var input_selector: FlightInputSelector
 var body: DroneRigidBody
 var control: DroneControlAdapter
 var cameras: FlightCameras
@@ -9,6 +14,7 @@ var leaving := false
 var focused := true
 var hud: Label
 var pause_panel: VBoxContainer
+var pause_shell: PanelContainer
 const SPAWN := Transform3D(Basis.IDENTITY, Vector3(0,0.03,0))
 
 func _ready() -> void:
@@ -19,7 +25,9 @@ func _ready() -> void:
 	add_child(body)
 	control = DroneControlAdapter.new()
 	control.body = body
+	body.sampled.connect(_sample_radio)
 	add_child(control)
+	Input.joy_connection_changed.connect(_radio_connection)
 	cameras = FlightCameras.new()
 	add_child(cameras)
 	cameras.setup(body)
@@ -42,10 +50,22 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	hud.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	margin.add_child(hud)
+	pause_shell = PanelContainer.new()
+	layer.add_child(pause_shell)
+	pause_shell.anchor_left = 0.55
+	pause_shell.anchor_top = 0.06
+	pause_shell.anchor_right = 0.98
+	pause_shell.anchor_bottom = 0.94
+	var backdrop := StyleBoxFlat.new()
+	backdrop.bg_color = Color("22262a")
+	for side in ["left","right","top","bottom"]:
+		backdrop.set_content_margin(SIDE_LEFT if side=="left" else SIDE_RIGHT if side=="right" else SIDE_TOP if side=="top" else SIDE_BOTTOM,16)
+	pause_shell.add_theme_stylebox_override("panel",backdrop)
+	var scroll := ScrollContainer.new()
+	pause_shell.add_child(scroll)
 	pause_panel = VBoxContainer.new()
-	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	pause_panel.position = Vector2(32,250)
-	layer.add_child(pause_panel)
+	pause_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(pause_panel)
 	for caption in ["Resume flight", "Restart disarmed", "Return to Main Menu", "Close test session"]:
 		var button := Button.new()
 		button.text = caption
@@ -59,11 +79,19 @@ func _build_hud() -> void:
 			button.pressed.connect(return_to_menu)
 		else:
 			button.pressed.connect(func(): _prepare_exit(); get_tree().quit())
+	input_selector = FlightInputSelector.new()
+	input_selector.session = self
+	pause_panel.add_child(input_selector)
 	pause_panel.hide()
+	pause_shell.hide()
 
 func clear_commands() -> void:
 	keyboard.clear()
+	radio_arm_pending = false
+	radio.command = {"valid": false}
 	control.request_disarm()
+	if input_source == "Radio":
+		control.set_available(false)
 	control.sticks = Vector3.ZERO
 	control.throttle = 0
 
@@ -102,6 +130,7 @@ func set_paused(value: bool) -> void:
 	paused = value
 	get_tree().paused = value
 	pause_panel.visible = value
+	pause_shell.visible = value
 	if value:
 		pause_panel.get_child(0).grab_focus()
 
@@ -123,6 +152,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if leaving:
 		return
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+		return
 	if event is not InputEventKey:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
@@ -137,11 +169,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if paused:
 		return
-	keyboard.key_event(key,true)
+	if input_source == "Keyboard":
+		keyboard.key_event(key,true)
 	match key:
 		KEY_SPACE:
 			if body.armed:
 				clear_commands()
+			elif input_source == "Radio":
+				radio_arm_pending = true
 			else:
 				# Keyboard safety policy is stricter than Stage 3's 5% threshold.
 				if keyboard.throttle <= 0.000001:
@@ -152,7 +187,8 @@ func _input(event: InputEvent) -> void:
 		KEY_BRACKETRIGHT: cameras.adjust_tilt(2.5)
 
 func _physics_process(dt: float) -> void:
-	if not leaving and not paused and focused:
+	if not leaving and not paused and focused and input_source == "Keyboard":
+		control.set_available(true)
 		keyboard.advance(dt)
 		control.sticks = keyboard.sticks
 		control.throttle = keyboard.throttle
@@ -161,4 +197,56 @@ func _process(_dt: float) -> void:
 	if hud == null:
 		return
 	var rates := body.global_basis.transposed()*body.angular_velocity
-	hud.text = "THRUSTARC  /  ENGINEERING FLIGHT\n%s  |  ACRO  |  THROTTLE %.0f%%\nHeight above ground (COM) %.2f m  |  Speed %.2f m/s\nBody XYZ rates %s rad/s  |  Tilt %.1f°\n\nW/S throttle  •  Arrows pitch/roll  •  A/D yaw\nSpace arm/disarm  •  R restart  •  C camera\n[ / ] tilt  •  Esc pause / close session\nKeyboard test input; analog radio validation pending%s" % ["ARMED" if body.armed else "DISARMED",keyboard.throttle*100,body.global_position.y,body.linear_velocity.length(),str(rates),cameras.tilt_degrees,"\nPAUSED — resume remains disarmed" if paused else ""]
+	var help := "W/S throttle | Arrows pitch/roll | A/D yaw" if input_source=="Keyboard" else "Radio sticks: calibrated throttle / roll / pitch / yaw"
+	hud.text = "THRUSTARC / ENGINEERING FLIGHT\n%s | ACRO | THROTTLE %.0f%%\nHeight above ground (COM) %.2f m | Speed %.2f m/s\nBody XYZ rates %s rad/s | Tilt %.1f degrees\n\n%s\nSpace arm/disarm | R restart | C camera\n[ / ] tilt | Esc pause / close session\n%s%s" % ["ARMED" if body.armed else "DISARMED",control.throttle*100,body.global_position.y,body.linear_velocity.length(),str(rates),cameras.tilt_degrees,help,input_status(),"\nPAUSED - resume remains disarmed" if paused else ""]
+
+func input_status() -> String:
+	if input_source == "Keyboard":
+		return "Input: Keyboard"
+	return "Input: Radio | %s | Profile: %s\n%s | Calibrated throttle: %s" % [radio.device_name,radio.profile.get("name","none"),radio.status,"%.1f%%" % (radio.command.throttle*100) if radio.command.get("valid",false) else "unavailable"]
+
+func select_keyboard() -> bool:
+	if body.armed or leaving:
+		return false
+	clear_commands()
+	radio.clear_selection()
+	input_source = "Keyboard"
+	return true
+
+func select_radio(id: int, profile: Dictionary, devices: Dictionary) -> bool:
+	if body.armed or leaving:
+		return false
+	clear_commands()
+	input_source = "Radio"
+	control.set_available(false)
+	return radio.select(id,profile,devices)
+
+func _radio_connection(id: int, connected: bool) -> void:
+	if radio.connection_changed(id,connected) and input_source == "Radio":
+		clear_commands()
+		control.set_available(false)
+
+func _sample_radio() -> void:
+	if input_source != "Radio":
+		return
+	if leaving or paused or not focused:
+		clear_commands()
+		control.set_available(false)
+		return
+	var snapshot: Dictionary = radio_sample_provider.call(body.ticks) if radio_sample_provider.is_valid() else radio.poll(body.ticks)
+	var command := radio.sample(snapshot,body.ticks)
+	if not command.valid:
+		clear_commands()
+		control.set_available(false)
+		return
+	var was_available := control.available
+	control.set_available(true)
+	control.throttle = command.throttle
+	control.sticks = command.sticks
+	# 0.5% calibrated travel tolerance, stricter than the existing supervisor.
+	if command.throttle > 0.005:
+		radio_arm_pending = false
+	elif radio_arm_pending and was_available:
+		# Let the existing adapter consume the selection's disarm request first.
+		control.request_arm()
+		radio_arm_pending = false
